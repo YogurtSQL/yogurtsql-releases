@@ -2,31 +2,66 @@ YogurtSQL End User License Agreement
 
 Copyright (c) 2026 YogurtSQL. All rights reserved.
 
+Last updated 15 December 2026 (version 0.4.0).
+
 This agreement is between you and YogurtSQL ("we", "us"), the owner of
 YogurtSQL. It covers the YogurtSQL desktop application, its installers and
 updates, and its documentation (together, "the Software"). By installing or
 using the Software you accept this agreement. If you don't accept it, don't
-install or use the Software.
+install or use the Software. If you accept it for a company or another
+organization, you confirm that you may bind it, and "you" includes it.
+
+Our online services (the YogurtSQL account, sync, the web account at
+app.yogurtsql.com, the sign-in page at auth.yogurtsql.com, account email and
+the newsletter, together "the Services") are covered by our Terms of Service
+at https://yogurtsql.com/terms. How we handle personal data is explained in
+our privacy notice at https://yogurtsql.com/privacy.
 
 1. License
 
    We grant you a free, non-exclusive, non-transferable, revocable license to
    install and use the Software on any number of computers, for personal or
-   business purposes, subject to this agreement.
+   business purposes, subject to this agreement. No account is needed for the
+   free features.
 
-   Some features may in future need a paid plan. Paid plans will come with
-   their own terms, and those terms apply to the paid features in addition to
-   this agreement. Features that are free when you install a version stay free
-   in that version.
+2. Free and Pro features
 
-2. Ownership
+   a. Free features. Features the Software offers without Pro ("Free
+      features") are free. Features that are free in a version you install
+      stay free in that version, for as long as you use it. A later version
+      may move a feature to Pro; installing that version is your choice.
+
+   b. Pro features. Some features need Pro ("Pro features"). The Software
+      shows which ones. To use them you must be signed in to a YogurtSQL
+      account that has Pro, and the Software checks a licence signed by us,
+      which it renews when it can reach our servers. If it can't reach them
+      for 7 days, Pro features stop until it can.
+
+   c. How Pro is given. Pro isn't on sale yet. Until it is, we grant Pro to
+      accounts ourselves, free of charge, at our discretion; you can ask for
+      it at info@yogurtsql.com. A grant may be for a set period, which we
+      tell you when we grant it. We may end a grant at the end of its period,
+      or earlier with reasonable notice by email, or at once if you break
+      this agreement or the Terms of Service. When paid plans start, their
+      prices and billing terms will be shown to you before you buy, and they
+      apply to paid plans in addition to this agreement.
+
+   d. When Pro ends. Pro features stop working, and Free features keep
+      working. We don't delete your data because Pro ends: for example,
+      scheduled jobs are paused, not removed, and backups you made can still
+      be restored.
+
+   e. Pro is personal to the account it was granted to. You may not share,
+      sell or transfer it, or let others use your account to get it.
+
+3. Ownership
 
    The Software is licensed, not sold. We, and our licensors, keep all rights,
    title and interest in it, including all copyrights and other intellectual
    property. The YogurtSQL name and logo are ours, and this agreement gives you
    no right to use them.
 
-3. Restrictions
+4. Restrictions
 
    You may not, and may not let anyone else:
    a. copy, sell, rent, lease, sublicense, publish or distribute the Software,
@@ -35,64 +70,106 @@ install or use the Software.
    c. reverse engineer, decompile or disassemble the Software, except where
       the law allows this despite this restriction;
    d. remove or change any copyright, trademark or other notice in it;
-   e. get around any technical limit in it, including the checks on paid
-      features or on update signatures;
-   f. use it to break any law.
+   e. get around any technical limit in it, including the licence checks on
+      Pro features and the checks on update signatures;
+   f. use it to break any law, or to reach databases or systems you aren't
+      allowed to use.
 
-4. Third-party software
+5. Third-party software
 
    The Software includes open-source components. Each is licensed to you
    under its own license, which applies to that component instead of this
    agreement. You can read those licenses in the app under
    Settings > About > Third-party software.
 
-5. Your data
+6. Your data
 
    The Software runs on your computer. Your connections, passwords, queries
    and database contents stay on your computer and on the servers you connect
-   to; we don't collect them. To check for updates, the Software downloads a
-   small file from our release site, which, like any website, sees your IP
-   address. You can turn automatic updates off in Settings > Updates.
+   to, and we don't collect them, except as follows, each of which you
+   choose:
+   a. Sync (Pro). If you turn sync on, your saved connections and the other
+      items you choose are encrypted on your device before they are sent to
+      us. We store them, but we don't have the keys and can't read them.
+   b. Account. If you sign in, we keep the account details described in the
+      privacy notice.
+   c. Crash reports and Report a problem. These are off until you turn them
+      on or press Send, and the Software removes SQL, data, passwords, keys,
+      server names and similar details first.
+   d. AI agents. Agents you connect get what you allow them to read, and send
+      it on under their own providers' terms.
+   To check for updates, the Software downloads a small file from our release
+   site, which, like any website, sees your IP address. You can turn
+   automatic updates off in Settings > Updates.
 
    You are responsible for your databases and for backing them up. The
-   Software can change or delete data when you tell it to.
+   Software can change or delete data when you tell it to. If you lose both
+   your password and your Recovery Kit, nobody, including us, can open your
+   synced data.
 
-6. Updates
+7. Updates
 
    The Software may download and install updates, which are covered by this
    agreement unless they come with other terms. We may change, add or remove
    features in later versions.
 
-7. No warranty
+8. Early release
+
+   The Software is an early release. It has had an internal security review
+   but no independent audit. Test it before you rely on it with important
+   data.
+
+9. No warranty
 
    THE SOFTWARE IS PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTY OF
    ANY KIND, EXPRESS OR IMPLIED, INCLUDING ANY WARRANTY OF MERCHANTABILITY,
-   FITNESS FOR A PARTICULAR PURPOSE, TITLE OR NON-INFRINGEMENT. WE DON'T
-   PROMISE THAT IT WILL BE ERROR-FREE, SECURE OR UNINTERRUPTED, OR THAT IT
-   WON'T LOSE OR CHANGE DATA.
+   FITNESS FOR A PARTICULAR PURPOSE, TITLE OR NON-INFRINGEMENT, TO THE
+   FULLEST EXTENT THE LAW ALLOWS. WE DON'T PROMISE THAT IT WILL BE
+   ERROR-FREE, SECURE OR UNINTERRUPTED, OR THAT IT WON'T LOSE OR CHANGE DATA.
 
-8. Limitation of liability
+10. Limitation of liability
 
    TO THE FULLEST EXTENT THE LAW ALLOWS, WE WILL NOT BE LIABLE FOR ANY
    INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL OR PUNITIVE DAMAGES, OR FOR
    ANY LOSS OF DATA, PROFITS, REVENUE OR BUSINESS, ARISING FROM YOUR USE OF OR
    INABILITY TO USE THE SOFTWARE, EVEN IF WE WERE TOLD THEY WERE POSSIBLE.
-   OUR TOTAL LIABILITY FOR ANY CLAIM ABOUT THE FREE SOFTWARE IS LIMITED TO
-   USD 50. Some places don't allow these limits, so they may not all apply to
-   you.
+   OUR TOTAL LIABILITY FOR ALL CLAIMS ABOUT THE SOFTWARE IS LIMITED TO THE
+   GREATER OF THE AMOUNT YOU PAID US FOR IT IN THE 12 MONTHS BEFORE THE CLAIM
+   AND USD 50.
 
-9. Termination
+   Nothing in this agreement limits or excludes liability for death or
+   personal injury caused by negligence, for fraud, or for anything else
+   the law doesn't allow to be limited or excluded, and nothing in it takes
+   away rights you have as a consumer that can't be taken away by contract.
 
-   This license ends automatically if you break this agreement. When it ends,
-   you must stop using the Software and delete your copies. Sections 2, 3, 4,
-   7, 8 and 10 survive the end of this agreement.
+11. Termination
 
-10. General
+   You can end this agreement at any time by deleting your copies of the
+   Software. It ends automatically if you break it. When it ends, you must
+   stop using the Software and delete your copies. Ending this agreement
+   doesn't delete your YogurtSQL account; you can delete that from the web
+   account at any time. Sections 3, 4, 5, 6, 9, 10, 11 and 13 survive the
+   end of this agreement.
 
-   This agreement is the whole agreement between you and us about the
-   Software, apart from the terms of any paid plan. If a court finds part of
-   it unenforceable, the rest stays in force. Not enforcing a part of it
-   doesn't waive it. We may update this agreement for later versions; the
-   version that comes with a release applies to that release.
+12. Export rules
+
+   You may not use or export the Software in breach of export control or
+   sanctions laws that apply to you or to us.
+
+13. General
+
+   This agreement, the Terms of Service and the terms of any paid plan are
+   the whole agreement between you and us about the Software. If they
+   conflict about the Software itself, this agreement wins. If a court finds
+   part of this agreement unenforceable, the rest stays in force. Not
+   enforcing a part of it doesn't waive it. You may not transfer this
+   agreement; we may transfer it to whoever takes over YogurtSQL. We may
+   update this agreement for later versions; the version that comes with a
+   release applies to that release.
+
+   This agreement is governed by the law that governs the Terms of Service,
+   and disputes are resolved as the Terms of Service say. If you are a
+   consumer, you also keep the protection of the mandatory laws of the
+   country where you live, and you may bring a claim in its courts.
 
 Contact: info@yogurtsql.com, https://yogurtsql.com
