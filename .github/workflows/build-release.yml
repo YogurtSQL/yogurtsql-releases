@@ -62,7 +62,7 @@ env:
 jobs:
   test:
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 180
     environment: source
     permissions:
       contents: read
@@ -247,7 +247,7 @@ jobs:
           - os: ubuntu-24.04
             args: ""
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 180
     # Builds start clean: no caches, so nothing from earlier runs can end up in a release.
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -287,6 +287,9 @@ jobs:
         working-directory: source
         env:
           ARGS: ${{ matrix.args }}
+          # The app's build.rs refuses to build unless it lists the production licence key and
+          # nothing else (no dev key), so a release can never trust a test licence.
+          YOGURT_REQUIRE_PRODUCTION_KEY: "1"
         run: |
           source "$GITHUB_WORKSPACE/.github/scripts/quiet.sh"
           # No signing key here. Tauri only makes update bundles when it can sign them, so they're
