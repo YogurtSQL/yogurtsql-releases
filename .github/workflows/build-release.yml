@@ -213,8 +213,18 @@ jobs:
         if: failure()
         run: |
           docker ps --all --format '{{.Names}}: {{.Status}}'
+      - name: Free disk space for the test build
+        # 0.4 links about 75 test programs; the runner's preinstalled SDKs that this job never
+        # uses take the room they need. Prints only disk totals.
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift
+          df -h / | tail -n 1
       - name: Test
         working-directory: source
+        env:
+          # No debug info in test builds: it is most of each test program's size on disk.
+          CARGO_PROFILE_DEV_DEBUG: "0"
+          CARGO_PROFILE_TEST_DEBUG: "0"
         run: |
           source "$GITHUB_WORKSPACE/.github/scripts/quiet.sh"
           quiet "npm ci" npm ci
@@ -229,6 +239,7 @@ jobs:
           report_status=0
           node "$GITHUB_WORKSPACE/.github/scripts/check-fixtures.mjs" report \
             "$RUNNER_TEMP/quiet-cargo-test.log" "$RUNNER_TEMP/quiet-npm-test.log" || report_status=$?
+          echo "disk after the tests: $(df -h / | tail -n 1)"
           if [ "$cargo_status" -ne 0 ] || [ "$report_status" -ne 0 ]; then exit 1; fi
 
   build:
