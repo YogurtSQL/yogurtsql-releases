@@ -306,6 +306,12 @@ jobs:
           # No signing key here. Tauri only makes update bundles when it can sign them, so they're
           # turned off; the sign job signs the installers, and the macOS bundle is made below.
           # This changes only how files are packaged, never the app or the key it trusts.
+          # OpenSSL (inside SQLCipher) is built from source, and its Configure needs a full Perl.
+          # In this Git Bash step `perl` is Git's cut-down one, so name the runner's Strawberry Perl.
+          if [ "$RUNNER_OS" = Windows ]; then
+            export OPENSSL_SRC_PERL='C:\Strawberry\perl\bin\perl.exe'
+            "$OPENSSL_SRC_PERL" -MLocale::Maketext::Simple -MIPC::Cmd -e 'print "perl $^V\n"'
+          fi
           echo '{"bundle":{"createUpdaterArtifacts":false}}' > "$RUNNER_TEMP/unsigned.json"
           # ARGS is unquoted on purpose: it's empty or one flag and its value, from the matrix above.
           # After the second --, cargo gets --locked: exactly the versions in Cargo.lock.
