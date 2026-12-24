@@ -17,6 +17,11 @@ name: Build release
 #   that doesn't match the public key built into the version being released. That job runs GitHub's own
 #   actions and .github/scripts/sign-updates.mjs (Node's built-in crypto), nothing from npm or
 #   crates.io, so no dependency of the app ever runs where the key is.
+# - The macOS build is signed with the Developer ID certificate and notarized by Apple in the
+#   `macsign` job, from the "apple" environment (main branch only). Like `sign`, it runs only
+#   macOS's own tools and .github/scripts/macos-sign.sh, never the app's dependencies, and its log
+#   shows no certificate name or secret. The update files are signed after it, so they hold the
+#   notarized app.
 # - Building runs every npm and Rust dependency, so the build jobs have no signing key and a
 #   read-only token. Only the final `draft` job can write to this repository's releases.
 # - The read-only deploy key for the source is in the "source" environment (main branch only).
@@ -379,8 +384,42 @@ jobs:
           retention-days: 1
           compression-level: 0
 
-  sign:
+  macsign:
     needs: [test, build]
+    runs-on: macos-latest
+    timeout-minutes: 90
+    # The Apple certificate and notarization key live here only. The environment only allows the main branch.
+    environment: apple
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: unsigned-macOS
+          path: ${{ runner.temp }}/mac
+      - name: Sign, notarize and staple the macOS app and disk image
+        env:
+          APPLE_CERTIFICATE_P12: ${{ secrets.APPLE_CERTIFICATE_P12 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+        run: bash "$GITHUB_WORKSPACE/.github/scripts/macos-sign.sh" "$RUNNER_TEMP/mac"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed-macOS
+          path: ${{ runner.temp }}/mac
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  sign:
+    needs: [test, build, macsign]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     # The key lives here only. The environment only allows the main branch.
@@ -395,6 +434,13 @@ jobs:
         with:
           pattern: unsigned-*
           merge-multiple: true
+          path: ${{ runner.temp }}/release
+      - name: Drop the unsigned macOS files
+        run: rm -f "$RUNNER_TEMP"/release/*.dmg "$RUNNER_TEMP"/release/*.app.tar.gz
+      - name: Take the signed and notarized macOS files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed-macOS
           path: ${{ runner.temp }}/release
       - name: Sign the update files
         env:
