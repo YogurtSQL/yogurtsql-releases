@@ -1,6 +1,6 @@
 # YogurtSQL
 
-A fast, secure desktop client for MySQL and MariaDB, free to use. It has a familiar workspace layout, light and dark themes, encrypted credentials, and modern SSH and TLS.
+The database manager for you and your AI agent, free to use. It works with MySQL, MariaDB, PostgreSQL, SQL Server, SQLite, libSQL / Turso, MongoDB, Amazon DynamoDB, Redis, Valkey, DuckDB and ClickHouse, and has light and dark themes, encrypted credentials, and modern SSH and TLS.
 
 This repository holds the release builds, a backup copy of every release, and the issue tracker. The application's source code isn't public.
 
@@ -19,7 +19,7 @@ The other files (`.sig`, `.app.tar.gz` and `latest.json`) are for the app's buil
 ### Before you install
 
 - The Windows installers aren't code-signed yet, so Windows SmartScreen may warn you. Choose **More info**, then **Run anyway**.
-- The macOS app isn't notarized yet. After the first launch is blocked, open **System Settings > Privacy & Security** and choose **Open Anyway**.
+- The macOS app is signed, and notarized by Apple, since version 0.4.5. Older versions aren't: after the first launch is blocked, open **System Settings > Privacy & Security** and choose **Open Anyway**.
 
 ## Updates
 
