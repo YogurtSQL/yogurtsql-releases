@@ -11,6 +11,10 @@ name: Build release
 # (add -f dry_run=true to test, build and sign without creating or changing any release).
 # Then publish with `node .github/scripts/publish-release.mjs v0.2.9` in the source repository.
 #
+# The order: `check` pins the source commit, then `test` and the three `build` jobs run on that
+# commit at the same time. `macsign`, `sign` and `draft` wait for all of them, so a failed test
+# still stops the release before anything is signed; the unsigned builds are then thrown away.
+#
 # How it's kept safe:
 # - The updater signing key is in the "release" environment, which only the main branch can use.
 #   Only the `sign` job uses it, and it refuses any key
@@ -65,50 +69,15 @@ env:
   DRY_RUN: ${{ inputs.dry_run }}
 
 jobs:
-  test:
+  check:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 10
     environment: source
     permissions:
       contents: read
     outputs:
       trusted_pubkey: ${{ steps.trust.outputs.pubkey }}
       commit: ${{ steps.check.outputs.commit }}
-    # The test servers (the services below and "Start the other test servers"). The app's
-    # integration tests skip themselves when their variable is missing, so "Check the test
-    # servers" fails the run unless every one is set and answers, and the Test step's report
-    # fails it unless every suite ran against them. Throwaway logins for throwaway containers.
-    env:
-      SQLROG_TEST_TARGETS: "127.0.0.1:3306:root:testroot,127.0.0.1:3307:root:testroot"
-      SQLROG_PG_TEST_TARGETS: "127.0.0.1:5432:postgres:testroot"
-      SQLROG_MSSQL_TEST_TARGETS: "127.0.0.1:14333:sa:Yogurt!Test2026"
-      SQLROG_MONGO_TEST_TARGETS: "127.0.0.1:27018:root:testroot"
-      SQLROG_MONGO_TEST_REPLSET: "127.0.0.1:27020"
-      SQLROG_DYNAMO_TEST_ENDPOINT: "http://127.0.0.1:18000"
-    services:
-      mysql:
-        image: mysql:8.4
-        env:
-          MYSQL_ROOT_PASSWORD: testroot
-          MYSQL_ROOT_HOST: "%"
-        ports: ["3306:3306"]
-        options: >-
-          --health-cmd "mysqladmin ping -ptestroot" --health-interval 5s --health-timeout 5s --health-retries 30
-      mariadb:
-        image: mariadb:11.4
-        env:
-          MARIADB_ROOT_PASSWORD: testroot
-          MARIADB_ROOT_HOST: "%"
-        ports: ["3307:3306"]
-        options: >-
-          --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s --health-timeout 5s --health-retries 30
-      postgres:
-        image: postgres:17
-        env:
-          POSTGRES_PASSWORD: testroot
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 30
     steps:
       - name: Check the version
         env:
@@ -126,27 +95,6 @@ jobs:
               exit 1
             fi
           fi
-      - name: Start the other test servers
-        # SQL Server 2022, MongoDB 8 (plain with a login, and a one-node replica set) and DynamoDB
-        # Local, as in the source's docs/more-databases.md. Not service containers: those can't
-        # take a command, which the replica set and DynamoDB need. They start now and warm up
-        # while the tools install. The pull prints each image's digest, so the log records it.
-        run: |
-          set -euo pipefail
-          for image in mcr.microsoft.com/mssql/server:2022-latest mongo:8.0 amazon/dynamodb-local:latest; do
-            echo "$image: $(docker pull --quiet "$image")"
-          done
-          docker run --detach --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=Yogurt!Test2026' \
-            -p 127.0.0.1:14333:1433 mcr.microsoft.com/mssql/server:2022-latest > /dev/null
-          docker run --detach --name mongo -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=testroot \
-            -p 127.0.0.1:27018:27017 mongo:8.0 > /dev/null
-          docker run --detach --name mongo-rs -p 127.0.0.1:27020:27017 mongo:8.0 --replSet rs0 --bind_ip_all > /dev/null
-          docker run --detach --name dynamodb -p 127.0.0.1:18000:8000 amazon/dynamodb-local:latest \
-            -jar DynamoDBLocal.jar -sharedDb -inMemory > /dev/null
-          docker ps --format '{{.Names}}: {{.Status}}'
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - name: Check out the source at its tag
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -188,6 +136,79 @@ jobs:
           # The public key built into this version. The signing job must sign with its private half
           # (UPDATER_SIGNING_KEY), and checks every signature against it.
           echo "pubkey=$(node -p "require('./src-tauri/tauri.conf.json').plugins.updater.pubkey")" >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    environment: source
+    permissions:
+      contents: read
+    # The test servers (the services below and "Start the other test servers"). The app's
+    # integration tests skip themselves when their variable is missing, so "Check the test
+    # servers" fails the run unless every one is set and answers, and the Test step's report
+    # fails it unless every suite ran against them. Throwaway logins for throwaway containers.
+    env:
+      SQLROG_TEST_TARGETS: "127.0.0.1:3306:root:testroot,127.0.0.1:3307:root:testroot"
+      SQLROG_PG_TEST_TARGETS: "127.0.0.1:5432:postgres:testroot"
+      SQLROG_MSSQL_TEST_TARGETS: "127.0.0.1:14333:sa:Yogurt!Test2026"
+      SQLROG_MONGO_TEST_TARGETS: "127.0.0.1:27018:root:testroot"
+      SQLROG_MONGO_TEST_REPLSET: "127.0.0.1:27020"
+      SQLROG_DYNAMO_TEST_ENDPOINT: "http://127.0.0.1:18000"
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: testroot
+          MYSQL_ROOT_HOST: "%"
+        ports: ["3306:3306"]
+        options: >-
+          --health-cmd "mysqladmin ping -ptestroot" --health-interval 5s --health-timeout 5s --health-retries 30
+      mariadb:
+        image: mariadb:11.4
+        env:
+          MARIADB_ROOT_PASSWORD: testroot
+          MARIADB_ROOT_HOST: "%"
+        ports: ["3307:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized" --health-interval 5s --health-timeout 5s --health-retries 30
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: testroot
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 30
+    steps:
+      - name: Start the other test servers
+        # SQL Server 2022, MongoDB 8 (plain with a login, and a one-node replica set) and DynamoDB
+        # Local, as in the source's docs/more-databases.md. Not service containers: those can't
+        # take a command, which the replica set and DynamoDB need. They start now and warm up
+        # while the tools install. The pull prints each image's digest, so the log records it.
+        run: |
+          set -euo pipefail
+          for image in mcr.microsoft.com/mssql/server:2022-latest mongo:8.0 amazon/dynamodb-local:latest; do
+            echo "$image: $(docker pull --quiet "$image")"
+          done
+          docker run --detach --name mssql -e ACCEPT_EULA=Y -e 'MSSQL_SA_PASSWORD=Yogurt!Test2026' \
+            -p 127.0.0.1:14333:1433 mcr.microsoft.com/mssql/server:2022-latest > /dev/null
+          docker run --detach --name mongo -e MONGO_INITDB_ROOT_USERNAME=root -e MONGO_INITDB_ROOT_PASSWORD=testroot \
+            -p 127.0.0.1:27018:27017 mongo:8.0 > /dev/null
+          docker run --detach --name mongo-rs -p 127.0.0.1:27020:27017 mongo:8.0 --replSet rs0 --bind_ip_all > /dev/null
+          docker run --detach --name dynamodb -p 127.0.0.1:18000:8000 amazon/dynamodb-local:latest \
+            -jar DynamoDBLocal.jar -sharedDb -inMemory > /dev/null
+          docker ps --format '{{.Names}}: {{.Status}}'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Check out the source at the checked commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.SOURCE_REPO }}
+          ref: ${{ needs.check.outputs.commit }}
+          ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
+          persist-credentials: false
+          path: source
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 22
@@ -247,8 +268,10 @@ jobs:
           echo "disk after the tests: $(df -h / | tail -n 1)"
           if [ "$cargo_status" -ne 0 ] || [ "$report_status" -ne 0 ]; then exit 1; fi
 
+  # Runs at the same time as the tests, to save the wait. Nothing is signed or drafted unless the
+  # tests pass: macsign, sign and draft all need the test job.
   build:
-    needs: test
+    needs: check
     environment: source
     permissions:
       contents: read
@@ -269,11 +292,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Check out the source at the commit the tests ran on
+      - name: Check out the source at the checked commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ env.SOURCE_REPO }}
-          ref: ${{ needs.test.outputs.commit }}
+          ref: ${{ needs.check.outputs.commit }}
           ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
           persist-credentials: false
           path: source
@@ -419,7 +442,7 @@ jobs:
           compression-level: 0
 
   sign:
-    needs: [test, build, macsign]
+    needs: [check, test, build, macsign]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     # The key lives here only. The environment only allows the main branch.
@@ -447,7 +470,7 @@ jobs:
           UPDATER_SIGNING_KEY: ${{ secrets.UPDATER_SIGNING_KEY }}
           UPDATER_SIGNING_KEY_PASSWORD: ${{ secrets.UPDATER_SIGNING_KEY_PASSWORD }}
           # Refuses to sign unless the key matches the public key built into this version.
-          TRUSTED_PUBKEY: ${{ needs.test.outputs.trusted_pubkey }}
+          TRUSTED_PUBKEY: ${{ needs.check.outputs.trusted_pubkey }}
         run: |
           set -euo pipefail
           cd "$RUNNER_TEMP/release"
@@ -460,7 +483,7 @@ jobs:
             "YogurtSQL_${VERSION}_universal.app.tar.gz"
       - name: Check every signature the way the app will
         env:
-          PUBKEY: ${{ needs.test.outputs.trusted_pubkey }}
+          PUBKEY: ${{ needs.check.outputs.trusted_pubkey }}
         run: |
           set -euo pipefail
           node -e 'require("fs").writeFileSync(process.argv[1], JSON.stringify({ plugins: { updater: { pubkey: process.env.PUBKEY } } }))' "$RUNNER_TEMP/app-key.json"
@@ -475,7 +498,7 @@ jobs:
           compression-level: 0
 
   draft:
-    needs: [test, sign]
+    needs: [check, test, sign]
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -504,7 +527,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: ${{ env.SOURCE_REPO }}
-          ref: ${{ needs.test.outputs.commit }}
+          ref: ${{ needs.check.outputs.commit }}
           ssh-key: ${{ secrets.SOURCE_DEPLOY_KEY }}
           persist-credentials: false
           path: source
