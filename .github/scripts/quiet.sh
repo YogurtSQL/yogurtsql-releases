@@ -21,7 +21,7 @@ quiet() {
     -e '^error(\[E[0-9]+\])?: ' \
     -e '^ +--> ' \
     -e '^test .+ \.\.\. FAILED$' \
-    -e "^thread '.+' panicked at " \
+    -e "^thread '.+' (\([0-9]+\) )?panicked at " \
     -e '^ *(FAIL|×) ' \
     -e 'error TS[0-9]+:' \
     -e '^npm (ERR!|error) (code|errno|syscall|path) ' \
