@@ -218,7 +218,7 @@ jobs:
         run: |
           source .github/scripts/quiet.sh
           quiet "apt-get update" sudo apt-get update
-          quiet "apt-get install" sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf
+          quiet "apt-get install" sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libasound2-dev patchelf
       - name: Initiate the MongoDB replica set
         # One member, addressed the way the container sees itself (docs/more-databases.md).
         run: |
@@ -315,7 +315,7 @@ jobs:
         run: |
           source .github/scripts/quiet.sh
           quiet "apt-get update" sudo apt-get update
-          quiet "apt-get install" sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev patchelf xdg-utils
+          quiet "apt-get install" sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev libssl-dev libasound2-dev patchelf xdg-utils
       - name: Install npm packages
         shell: bash
         working-directory: source

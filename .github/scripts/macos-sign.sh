@@ -114,9 +114,26 @@ done < <(find "$app/Contents" -type f ! -path "$app/Contents/MacOS/$main" \
 while IFS= read -r b; do sign "$b"; nested=$((nested + 1)); done < <(find "$app/Contents" -type d \
   \( -name '*.framework' -o -name '*.app' -o -name '*.xpc' -o -name '*.bundle' \) \
   | awk '{ print gsub("/", "/"), $0 }' | sort -rn | cut -d' ' -f2-)
-sign "$app"
+# The hardened runtime closes the microphone: without this entitlement macOS refuses it and never
+# asks the user. Voice input (0.4.10) is the only thing that needs one. It adds nothing else.
+cat > "$work/app.entitlements" <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>com.apple.security.device.audio-input</key>
+  <true/>
+</dict>
+</plist>
+PLIST
+plutil -lint -s "$work/app.entitlements"
+sign --entitlements "$work/app.entitlements" "$app"
 echo "Signed the app and $nested files inside it."
 codesign --verify --strict --deep "$app"
+# The microphone needs both: the entitlement in the signature and the sentence macOS shows with its question.
+granted=$(codesign -d --entitlements - --xml "$app" 2>/dev/null)
+grep -q 'com.apple.security.device.audio-input' <<<"$granted" || { echo "::error::The app's signature lacks the microphone entitlement."; exit 1; }
+/usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$app/Contents/Info.plist" >/dev/null || { echo "::error::Info.plist doesn't say why the app uses the microphone."; exit 1; }
 details=$(codesign -d --verbose=2 "$app" 2>&1)
 grep -q "TeamIdentifier=$APPLE_TEAM_ID" <<<"$details" || { echo "::error::The app isn't signed by team $APPLE_TEAM_ID."; exit 1; }
 grep -Eq 'flags=0x[0-9a-f]+\(.*runtime' <<<"$details" || { echo "::error::The app's signature lacks the hardened runtime."; exit 1; }
