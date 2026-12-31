@@ -15,7 +15,10 @@ Only the latest release gets security fixes. Automatic updates are on by default
 In scope:
 - the desktop app,
 - its update channel (the signed releases and `latest.json` in this repository),
-- the vault and backup file formats.
+- the vault and backup file formats,
+- the account service (`api.yogurtsql.com`) and our websites (`yogurtsql.com`, `app.yogurtsql.com` and `auth.yogurtsql.com`).
+
+Please test only with your own account and your own data, and never in a way that slows or stops the service for other people.
 
 Things that are not vulnerabilities:
 - **Running SQL you typed.** You can run any SQL you type on a server you can sign in to; that's what the app is for.
