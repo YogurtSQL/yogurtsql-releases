@@ -493,11 +493,13 @@ jobs:
           set -euo pipefail
           cd "$RUNNER_TEMP/release"
           ls -l
-          # The four files installed apps update from. The .dmg, .deb and .rpm are only downloaded.
+          # Every file installed apps update from. The .dmg is only downloaded.
           node "$GITHUB_WORKSPACE/.github/scripts/sign-updates.mjs" "$VERSION" \
             "YogurtSQL_${VERSION}_x64-setup.exe" \
             "YogurtSQL_${VERSION}_x64_en-US.msi" \
             "YogurtSQL_${VERSION}_amd64.AppImage" \
+            "YogurtSQL_${VERSION}_amd64.deb" \
+            "YogurtSQL-${VERSION}-1.x86_64.rpm" \
             "YogurtSQL_${VERSION}_universal.app.tar.gz"
       - name: Check every signature the way the app will
         env:
